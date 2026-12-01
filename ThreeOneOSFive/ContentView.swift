@@ -5,6 +5,16 @@ import Darwin
 import MachO
 
 // ==========================================================
+// MARK: - BẢNG MÀU ĐỎ NEON (CRIMSON NEON PALETTE)
+// ==========================================================
+private enum NeonRedPalette {
+    static let primary = Color(red: 1.0, green: 0.11, blue: 0.24)      // Đỏ Neon rực (#FF1C3D)
+    static let bright = Color(red: 1.0, green: 0.32, blue: 0.42)       // Đỏ sáng phát quang
+    static let deep = Color(red: 0.45, green: 0.02, blue: 0.08)        // Đỏ thẫm nền card
+    static let glow = Color(red: 1.0, green: 0.08, blue: 0.20)         // Ánh sáng tỏa (Shadow)
+}
+
+// ==========================================================
 // MARK: - BỘ KIỂM TRA ANTI-CRACK & ANTI-DYLIB CHÍNH XÁC (KHÔNG BẮT NHẦM KÝ IPA)
 // ==========================================================
 struct ContentViewSecurityGuard {
@@ -83,29 +93,30 @@ private struct HardCrackLockOverlay: View {
             VStack(spacing: 18) {
                 Image(systemName: status == .proxyDetected ? "wifi.exclamationmark" : "lock.slash.fill")
                     .font(.system(size: 42, weight: .bold))
-                    .foregroundColor(.red)
-                    .shadow(color: .red.opacity(0.85), radius: 10)
+                    .foregroundColor(NeonRedPalette.primary)
+                    .shadow(color: NeonRedPalette.glow.opacity(0.9), radius: 12)
 
                 Text(status == .proxyDetected ? "𝐒𝐨𝐯𝐞𝐫𝐞𝐢𝐠𝐧 𝐒𝐨𝐥𝐢𝐭𝐮𝐝𝐞 ........." : "𝐒𝐨𝐯𝐞𝐫𝐞𝐢𝐠𝐧 𝐒𝐨𝐥𝐢𝐭𝐮𝐝𝐞 NO CRACK")
                     .font(.system(size: 24, weight: .black, design: .serif))
                     .foregroundColor(.white)
                     .multilineTextAlignment(.center)
-                    .shadow(color: .red.opacity(0.85), radius: 10)
+                    .shadow(color: NeonRedPalette.glow.opacity(0.9), radius: 12)
 
                 Text(status == .proxyDetected
                      ? "Phát hiện Proxy / VPN bắt gói tin. Toàn bộ chức năng đã bị vô hiệu hóa."
                      : "Phát hiện can thiệp Dylib / Công cụ Crack. Toàn bộ nút bấm đã bị khóa.")
                     .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.75))
+                    .foregroundColor(.white.opacity(0.78))
                     .multilineTextAlignment(.center)
             }
             .padding(32)
-            .background(Color(red: 0.1, green: 0.0, blue: 0.0).opacity(0.95))
+            .background(Color(red: 0.1, green: 0.0, blue: 0.02).opacity(0.96))
             .cornerRadius(22)
             .overlay(
                 RoundedRectangle(cornerRadius: 22)
-                    .stroke(Color.red.opacity(0.85), lineWidth: 1.8)
+                    .stroke(NeonRedPalette.primary.opacity(0.9), lineWidth: 1.8)
             )
+            .shadow(color: NeonRedPalette.glow.opacity(0.45), radius: 16)
             .padding(26)
         }
         .contentShape(Rectangle())
@@ -132,15 +143,15 @@ struct AppBackground: View {
                     .id(urlString)
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
-                    .opacity(0.68)
+                    .opacity(0.65)
                 }
 
-                // Vignette tối nhẹ để nổi bật chữ & viền trắng neon nhưng vẫn rõ ảnh nền
+                // Vignette đen pha ánh đỏ nhẹ ở đáy để nổi bật viền đỏ neon
                 LinearGradient(
                     colors: [
-                        Color.black.opacity(0.32),
-                        Color.black.opacity(0.58),
-                        Color.black.opacity(0.88)
+                        Color.black.opacity(0.35),
+                        Color.black.opacity(0.62),
+                        Color(red: 0.08, green: 0.0, blue: 0.02).opacity(0.92)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -153,7 +164,7 @@ struct AppBackground: View {
 }
 
 // ==========================================================
-// MARK: - STYLES (NEON WHITE - TỐI GIẢN, NHẸ GPU)
+// MARK: - STYLES (NEON RED - TỐI GIẢN, NHẸ GPU)
 // ==========================================================
 extension View {
     func neonCard(cornerRadius: CGFloat = 20, padding: CGFloat = 16) -> some View {
@@ -161,24 +172,33 @@ extension View {
             .padding(padding)
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Color.black.opacity(0.74))
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.08, green: 0.01, blue: 0.02).opacity(0.84),
+                                Color.black.opacity(0.82)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.95),
-                                Color.white.opacity(0.32),
-                                Color.white.opacity(0.85)
+                                NeonRedPalette.primary,
+                                NeonRedPalette.primary.opacity(0.32),
+                                NeonRedPalette.bright.opacity(0.9)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
-                        lineWidth: 1.2
+                        lineWidth: 1.25
                     )
             )
-            .shadow(color: .white.opacity(0.18), radius: 8)
+            .shadow(color: NeonRedPalette.glow.opacity(0.28), radius: 9)
     }
 }
 
@@ -240,7 +260,7 @@ struct ContentView: View {
                     .zIndex(9999)
             }
         }
-        .tint((AppAccentSpectrum(rawValue: accentRaw) ?? .azure).color)
+        .tint(NeonRedPalette.primary)
         .imageScale(.small)
         .onAppear {
             enforceGuardCheck()
@@ -265,7 +285,7 @@ struct ContentView: View {
         }
     }
 
-    // MARK: TAB BAR (ĐEN TUYỀN + VIỀN TRẮNG NEON)
+    // MARK: TAB BAR (ĐEN TUYỀN + VIỀN ĐỎ NEON)
     private var floatingTabBar: some View {
         HStack(spacing: 6) {
             tabButton(icon: "house.fill", title: "Trang chủ", tag: AppSection.home.rawValue)
@@ -274,19 +294,19 @@ struct ContentView: View {
         .padding(7)
         .background(
             Capsule()
-                .fill(Color.black.opacity(0.9))
+                .fill(Color.black.opacity(0.92))
                 .overlay(
                     Capsule()
                         .strokeBorder(
                             LinearGradient(
-                                colors: [.white, Color.white.opacity(0.4), .white],
+                                colors: [NeonRedPalette.primary, NeonRedPalette.primary.opacity(0.4), NeonRedPalette.bright],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             ),
-                            lineWidth: 1.2
+                            lineWidth: 1.3
                         )
                 )
-                .shadow(color: .white.opacity(0.28), radius: 10)
+                .shadow(color: NeonRedPalette.glow.opacity(0.45), radius: 12)
         )
     }
 
@@ -310,14 +330,21 @@ struct ContentView: View {
                         .lineLimit(1)
                 }
             }
-            .foregroundColor(isSelected ? .black : .white.opacity(0.6))
+            .foregroundColor(isSelected ? .white : .white.opacity(0.55))
             .padding(.horizontal, isSelected ? 20 : 16)
             .padding(.vertical, 11)
             .background(
                 ZStack {
                     if isSelected {
                         Capsule()
-                            .fill(Color.white)
+                            .fill(
+                                LinearGradient(
+                                    colors: [NeonRedPalette.primary, Color(red: 0.78, green: 0.04, blue: 0.16)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .shadow(color: NeonRedPalette.glow.opacity(0.75), radius: 8)
                             .matchedGeometryEffect(id: "TAB_BG", in: tabAnimation)
                     }
                 }
@@ -329,7 +356,7 @@ struct ContentView: View {
 }
 
 // ==========================================================
-// MARK: - DASHBOARD (BỐ CỤC BENTO MỚI)
+// MARK: - DASHBOARD (BỐ CỤC MỚI: SPOTLIGHT CENTER + GRID 2 CỘT)
 // ==========================================================
 private struct DashboardView: View {
     @Environment(\.appLanguage) private var language
@@ -363,9 +390,9 @@ private struct DashboardView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 14) {
                         topHeaderBar
-                        heroProfileCard
+                        heroSpotlightCard
+                        deviceGridSection
                         licenseCard
-                        deviceTelemetryRow
                         socialLinksSection
 
                         Spacer().frame(height: 105)
@@ -396,18 +423,18 @@ private struct DashboardView: View {
         HStack {
             HStack(spacing: 7) {
                 Circle()
-                    .fill(Color.white)
-                    .frame(width: 6, height: 6)
-                    .shadow(color: .white, radius: 4)
-                Text("SYSTEM DASHBOARD")
+                    .fill(NeonRedPalette.primary)
+                    .frame(width: 7, height: 7)
+                    .shadow(color: NeonRedPalette.glow, radius: 5)
+                Text("CRIMSON CORE • ONLINE")
                     .font(.system(size: 10.5, weight: .black, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.85))
-                    .tracking(1.6)
+                    .foregroundColor(.white.opacity(0.9))
+                    .tracking(1.5)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(Capsule().fill(Color.black.opacity(0.75)))
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.45), lineWidth: 1))
+            .background(Capsule().fill(Color.black.opacity(0.78)))
+            .overlay(Capsule().strokeBorder(NeonRedPalette.primary.opacity(0.65), lineWidth: 1))
 
             Spacer()
 
@@ -418,102 +445,162 @@ private struct DashboardView: View {
             } label: {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(NeonRedPalette.bright)
                     .frame(width: 38, height: 38)
-                    .background(Circle().fill(Color.black.opacity(0.78)))
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.85), lineWidth: 1.1))
-                    .shadow(color: .white.opacity(0.25), radius: 6)
+                    .background(Circle().fill(Color.black.opacity(0.82)))
+                    .overlay(Circle().strokeBorder(NeonRedPalette.primary.opacity(0.9), lineWidth: 1.2))
+                    .shadow(color: NeonRedPalette.glow.opacity(0.45), radius: 7)
             }
             .disabled(isLocked)
             .buttonStyle(ClassicScaleButtonStyle())
         }
     }
 
-    // MARK: 2. HERO PROFILE CARD (BỐ CỤC NGANG GỌN ĐẸP)
-    private var heroProfileCard: some View {
-        HStack(spacing: 15) {
+    // MARK: 2. HERO SPOTLIGHT CARD (BỐ CỤC TRUNG TÂM CÂN ĐỐI)
+    private var heroSpotlightCard: some View {
+        VStack(spacing: 12) {
             ZStack {
                 Circle()
                     .fill(
                         RadialGradient(
-                            colors: [Color.white.opacity(0.28), Color.clear],
+                            colors: [NeonRedPalette.glow.opacity(0.42), Color.clear],
                             center: .center,
                             startRadius: 24,
-                            endRadius: 46
+                            endRadius: 54
                         )
                     )
-                    .frame(width: 88, height: 88)
+                    .frame(width: 104, height: 104)
 
                 Circle()
-                    .stroke(Color.white.opacity(0.9), lineWidth: 1.8)
-                    .frame(width: 78, height: 78)
-                    .shadow(color: .white.opacity(0.6), radius: 6)
+                    .stroke(
+                        AngularGradient(
+                            colors: [NeonRedPalette.primary, .white.opacity(0.8), NeonRedPalette.primary],
+                            center: .center
+                        ),
+                        lineWidth: 2
+                    )
+                    .frame(width: 86, height: 86)
+                    .shadow(color: NeonRedPalette.glow.opacity(0.8), radius: 8)
 
                 CachedRemoteImage(url: catalogStore.catalog.brandAvatarURL.flatMap(URL.init(string:))) {
-                    AppLogo(size: 68)
+                    AppLogo(size: 74)
                 }
                 .scaledToFill()
-                .frame(width: 68, height: 68)
+                .frame(width: 74, height: 74)
                 .clipShape(Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.45), lineWidth: 1))
+                .overlay(Circle().stroke(NeonRedPalette.primary.opacity(0.6), lineWidth: 1))
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(spacing: 5) {
                 Text(catalogStore.catalog.brandTitle ?? "Sovereign Solitude")
-                    .font(.system(size: 21, weight: .black, design: .rounded))
+                    .font(.system(size: 22, weight: .black, design: .rounded))
                     .foregroundColor(.white)
                     .lineLimit(1)
-                    .shadow(color: .white.opacity(0.45), radius: 5)
+                    .shadow(color: NeonRedPalette.glow.opacity(0.75), radius: 8)
 
                 Text(catalogStore.catalog.brandSubtitle ?? language.text("dashboard.tagline"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(.white.opacity(0.72))
                     .lineLimit(1)
-
-                HStack(spacing: 6) {
-                    badgePill(icon: "checkmark.seal.fill", text: "PREMIUM")
-                    badgePill(icon: "bolt.fill", text: "120FPS")
-                }
-                .padding(.top, 2)
             }
 
-            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                badgePill(icon: "checkmark.seal.fill", text: "VIP EDITION")
+                badgePill(icon: "bolt.fill", text: "120FPS")
+                badgePill(
+                    icon: appState.isSupported ? "checkmark.shield.fill" : "xmark.shield.fill",
+                    text: appState.isSupported ? "VERIFIED" : "UNSUPPORTED",
+                    isError: !appState.isSupported
+                )
+            }
+            .padding(.top, 2)
         }
-        .neonCard(cornerRadius: 22, padding: 16)
+        .frame(maxWidth: .infinity)
+        .neonCard(cornerRadius: 24, padding: 18)
     }
 
-    private func badgePill(icon: String, text: String) -> some View {
+    private func badgePill(icon: String, text: String, isError: Bool = false) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.system(size: 8.5, weight: .bold))
+                .foregroundColor(isError ? .red : NeonRedPalette.bright)
             Text(text)
                 .font(.system(size: 9, weight: .black, design: .monospaced))
                 .tracking(0.8)
         }
         .foregroundColor(.white)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3.5)
-        .background(Color.white.opacity(0.12))
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(NeonRedPalette.primary.opacity(0.14))
         .clipShape(Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 0.8))
+        .overlay(Capsule().strokeBorder(NeonRedPalette.primary.opacity(0.75), lineWidth: 0.9))
     }
 
-    // MARK: 3. LICENSE & KEY CARD
+    // MARK: 3. DEVICE TELEMETRY (LƯỚI 2 CỘT RỘNG RÃI)
+    private var deviceGridSection: some View {
+        HStack(spacing: 12) {
+            telemetryCard(
+                icon: "iphone",
+                label: "THIẾT BỊ HIỆN TẠI",
+                value: AppInfo.hardwareDisplayName
+            )
+            telemetryCard(
+                icon: "cpu",
+                label: "HỆ ĐIỀU HÀNH",
+                value: "iOS \(AppInfo.osVersion)"
+            )
+        }
+    }
+
+    private func telemetryCard(icon: String, label: String, value: String) -> some View {
+        HStack(spacing: 11) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(.white)
+                .frame(width: 36, height: 36)
+                .background(
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(NeonRedPalette.primary.opacity(0.22))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .strokeBorder(NeonRedPalette.primary.opacity(0.85), lineWidth: 1)
+                )
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.55))
+                    .tracking(0.7)
+
+                Text(value)
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .neonCard(cornerRadius: 18, padding: 12)
+    }
+
+    // MARK: 4. LICENSE & KEY CARD
     private var licenseCard: some View {
         TimelineView(.periodic(from: .now, by: 1.0)) { context in
             let remainingTime = calculateRemainingTime(from: authManager.expireDate, currentDate: context.date)
             let isExpired = remainingTime == "Hết Hạn"
 
             VStack(spacing: 14) {
-                // Header
                 HStack {
                     HStack(spacing: 6) {
                         Image(systemName: "key.fill")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(.white)
+                            .foregroundColor(NeonRedPalette.bright)
                         Text("THỜI HẠN LICENSE")
                             .font(.system(size: 10.5, weight: .black, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.75))
+                            .foregroundColor(.white.opacity(0.8))
                             .tracking(1.4)
                     }
 
@@ -521,59 +608,62 @@ private struct DashboardView: View {
 
                     HStack(spacing: 5) {
                         Circle()
-                            .fill(isExpired ? Color.red : Color.green)
+                            .fill(isExpired ? Color.gray : NeonRedPalette.primary)
                             .frame(width: 6, height: 6)
-                            .shadow(color: isExpired ? .red : .green, radius: 4)
+                            .shadow(color: isExpired ? .clear : NeonRedPalette.glow, radius: 5)
                         Text(isExpired ? "EXPIRED" : "ACTIVE")
                             .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                            .foregroundColor(isExpired ? .red : .white)
+                            .foregroundColor(isExpired ? .gray : NeonRedPalette.bright)
                             .tracking(1)
                     }
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(Color.white.opacity(0.08))
+                    .background(NeonRedPalette.primary.opacity(0.12))
                     .clipShape(Capsule())
-                    .overlay(Capsule().strokeBorder(isExpired ? Color.red.opacity(0.7) : Color.white.opacity(0.6), lineWidth: 0.9))
+                    .overlay(
+                        Capsule().strokeBorder(
+                            isExpired ? Color.gray.opacity(0.5) : NeonRedPalette.primary.opacity(0.8),
+                            lineWidth: 0.9
+                        )
+                    )
                 }
 
-                // Đồng hồ đếm ngược lớn
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(remainingTime)
                             .font(.system(size: 28, weight: .black, design: .monospaced))
-                            .foregroundColor(isExpired ? .red : .white)
-                            .shadow(color: isExpired ? .red.opacity(0.6) : .white.opacity(0.45), radius: 6)
+                            .foregroundColor(isExpired ? .gray : .white)
+                            .shadow(color: isExpired ? .clear : NeonRedPalette.glow.opacity(0.75), radius: 8)
 
                         if !authManager.expireDate.isEmpty {
                             Text("Hết hạn: \(authManager.expireDate)")
                                 .font(.system(size: 11, weight: .medium))
-                                .foregroundColor(.white.opacity(0.5))
+                                .foregroundColor(.white.opacity(0.55))
                         }
                     }
                     Spacer()
                 }
 
-                Divider().background(Color.white.opacity(0.18))
+                Divider().background(NeonRedPalette.primary.opacity(0.35))
 
-                // Thanh Key + Nút Copy
                 HStack(spacing: 10) {
                     HStack(spacing: 6) {
                         Image(systemName: "lock.fill")
                             .font(.system(size: 11))
-                            .foregroundColor(.white.opacity(0.55))
+                            .foregroundColor(NeonRedPalette.bright)
                         Text(maskedKeyPreview)
                             .font(.system(size: 12, weight: .bold, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.88))
+                            .foregroundColor(.white.opacity(0.92))
                             .lineLimit(1)
                     }
                     .padding(.horizontal, 12)
                     .frame(height: 38)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white.opacity(0.06))
+                    .background(NeonRedPalette.primary.opacity(0.08))
                     .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.25), lineWidth: 0.9)
+                            .strokeBorder(NeonRedPalette.primary.opacity(0.45), lineWidth: 0.9)
                     )
 
                     Button {
@@ -592,17 +682,22 @@ private struct DashboardView: View {
                             Text(licenseKeyCopied ? "Đã chép" : "Copy Key")
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
                         }
-                        .foregroundColor(licenseKeyCopied ? .black : .white)
+                        .foregroundColor(.white)
                         .padding(.horizontal, 14)
                         .frame(height: 38)
                         .background(
                             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .fill(licenseKeyCopied ? Color.white : Color.black.opacity(0.8))
+                                .fill(
+                                    licenseKeyCopied
+                                    ? NeonRedPalette.primary
+                                    : Color(red: 0.14, green: 0.01, blue: 0.03)
+                                )
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.9), lineWidth: 1.1)
+                                .strokeBorder(NeonRedPalette.primary, lineWidth: 1.2)
                         )
+                        .shadow(color: NeonRedPalette.glow.opacity(0.45), radius: 6)
                     }
                     .disabled(isLocked)
                     .buttonStyle(ClassicScaleButtonStyle())
@@ -625,61 +720,16 @@ private struct DashboardView: View {
             : String(format: "%02d:%02d:%02d", hrs, mins, secs)
     }
 
-    // MARK: 4. DEVICE TELEMETRY ROW (3 CỘT CÂN ĐỐI)
-    private var deviceTelemetryRow: some View {
-        HStack(spacing: 10) {
-            telemetryTile(
-                icon: "iphone",
-                label: "THIẾT BỊ",
-                value: AppInfo.hardwareDisplayName,
-                valueColor: .white
-            )
-            telemetryTile(
-                icon: "cpu",
-                label: "PHIÊN BẢN",
-                value: "iOS \(AppInfo.osVersion)",
-                valueColor: .white
-            )
-            telemetryTile(
-                icon: appState.isSupported ? "checkmark.shield.fill" : "xmark.shield.fill",
-                label: "HỖ TRỢ",
-                value: appState.isSupported ? "Tương thích" : "Không",
-                valueColor: appState.isSupported ? .white : .red
-            )
-        }
-    }
-
-    private func telemetryTile(icon: String, label: String, value: String, valueColor: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(valueColor)
-
-            Text(value)
-                .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                .foregroundColor(valueColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-
-            Text(label)
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
-                .foregroundColor(.white.opacity(0.45))
-                .tracking(0.8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .neonCard(cornerRadius: 18, padding: 13)
-    }
-
     // MARK: 5. SOCIAL & COMMUNITY LINKS
     private var socialLinksSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 7) {
                 Image(systemName: "paperplane.fill")
                     .font(.system(size: 11.5, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(NeonRedPalette.bright)
                 Text("CỘNG ĐỒNG & HỖ TRỢ")
                     .font(.system(size: 10.5, weight: .black, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundColor(.white.opacity(0.85))
                     .tracking(1.4)
             }
 
@@ -692,11 +742,18 @@ private struct DashboardView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "globe")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(.black)
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(.white)
                                 .frame(width: 30, height: 30)
-                                .background(Color.white)
+                                .background(
+                                    LinearGradient(
+                                        colors: [NeonRedPalette.primary, Color(red: 0.72, green: 0.03, blue: 0.14)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
                                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .shadow(color: NeonRedPalette.glow.opacity(0.55), radius: 5)
 
                             Text(link.name)
                                 .font(.system(size: 13.5, weight: .bold, design: .rounded))
@@ -707,15 +764,15 @@ private struct DashboardView: View {
 
                             Image(systemName: "arrow.up.right")
                                 .font(.system(size: 12, weight: .black))
-                                .foregroundColor(.white.opacity(0.85))
+                                .foregroundColor(NeonRedPalette.bright)
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
-                        .background(Color.white.opacity(0.06))
+                        .background(NeonRedPalette.primary.opacity(0.07))
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
+                                .strokeBorder(NeonRedPalette.primary.opacity(0.65), lineWidth: 1)
                         )
                     }
                     .disabled(isLocked)
@@ -758,9 +815,9 @@ struct NoticeBannerView: View {
                 VStack(spacing: 12) {
                     ZStack {
                         Circle()
-                            .stroke(Color.white.opacity(0.95), lineWidth: 2)
+                            .stroke(NeonRedPalette.primary, lineWidth: 2.2)
                             .frame(width: 84, height: 84)
-                            .shadow(color: .white.opacity(0.75), radius: 8)
+                            .shadow(color: NeonRedPalette.glow.opacity(0.9), radius: 10)
 
                         SecureRemoteImage(
                             urlString: authManager.publicAvatarURL,
@@ -773,28 +830,29 @@ struct NoticeBannerView: View {
                     Text(store.catalog.brandTitle ?? "Sovereign Solitude")
                         .font(.system(size: 21, weight: .black, design: .rounded))
                         .foregroundColor(.white)
-                        .shadow(color: .white.opacity(0.55), radius: 5)
+                        .shadow(color: NeonRedPalette.glow.opacity(0.75), radius: 7)
 
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(Color.white)
+                            .fill(NeonRedPalette.primary)
                             .frame(width: 5, height: 5)
+                            .shadow(color: NeonRedPalette.glow, radius: 4)
                         Text("THÔNG BÁO HỆ THỐNG")
                             .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.75))
+                            .foregroundColor(NeonRedPalette.bright)
                             .tracking(1.8)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(Capsule().fill(Color.white.opacity(0.08)))
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                    .background(Capsule().fill(NeonRedPalette.primary.opacity(0.12)))
+                    .overlay(Capsule().strokeBorder(NeonRedPalette.primary.opacity(0.65), lineWidth: 0.9))
                 }
                 .padding(.top, 4)
 
                 ScrollView(.vertical, showsIndicators: false) {
                     Text(noticeMessage)
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.white.opacity(0.92))
+                        .foregroundColor(.white.opacity(0.94))
                         .multilineTextAlignment(.center)
                         .lineSpacing(5)
                         .padding(.horizontal, 6)
@@ -804,10 +862,10 @@ struct NoticeBannerView: View {
                 .padding(15)
                 .background(
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .fill(Color.white.opacity(0.05))
+                        .fill(NeonRedPalette.primary.opacity(0.06))
                         .overlay(
                             RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+                                .strokeBorder(NeonRedPalette.primary.opacity(0.45), lineWidth: 1)
                         )
                 )
 
@@ -820,12 +878,18 @@ struct NoticeBannerView: View {
                         Text("ĐÃ HIỂU")
                             .font(.system(size: 14.5, weight: .black, design: .rounded))
                             .tracking(1)
-                            .foregroundColor(.black)
+                            .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
-                            .background(Color.white)
+                            .background(
+                                LinearGradient(
+                                    colors: [NeonRedPalette.primary, Color(red: 0.76, green: 0.03, blue: 0.14)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .shadow(color: .white.opacity(0.45), radius: 8)
+                            .shadow(color: NeonRedPalette.glow.opacity(0.65), radius: 10)
                     }
                     .disabled(isLocked)
                     .buttonStyle(ClassicScaleButtonStyle())
@@ -842,14 +906,14 @@ struct NoticeBannerView: View {
                                 .font(.system(size: 12.5, weight: .bold, design: .rounded))
                                 .tracking(0.8)
                         }
-                        .foregroundColor(.white.opacity(0.85))
+                        .foregroundColor(.white.opacity(0.88))
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
-                        .background(Color.black.opacity(0.75))
+                        .background(Color.black.opacity(0.8))
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.65), lineWidth: 1)
+                                .strokeBorder(NeonRedPalette.primary.opacity(0.75), lineWidth: 1.1)
                         )
                     }
                     .disabled(isLocked)
@@ -859,19 +923,19 @@ struct NoticeBannerView: View {
             .padding(22)
             .background(
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .fill(Color.black.opacity(0.94))
+                    .fill(Color(red: 0.06, green: 0.0, blue: 0.01).opacity(0.96))
                     .overlay(
                         RoundedRectangle(cornerRadius: 26, style: .continuous)
                             .strokeBorder(
                                 LinearGradient(
-                                    colors: [.white, Color.white.opacity(0.35), .white],
+                                    colors: [NeonRedPalette.primary, NeonRedPalette.primary.opacity(0.35), NeonRedPalette.bright],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 ),
-                                lineWidth: 1.3
+                                lineWidth: 1.4
                             )
                     )
-                    .shadow(color: .white.opacity(0.32), radius: 14)
+                    .shadow(color: NeonRedPalette.glow.opacity(0.45), radius: 16)
             )
             .padding(.horizontal, 24)
             .scaleEffect(showContent ? 1 : 0.88)
