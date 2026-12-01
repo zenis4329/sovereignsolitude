@@ -135,14 +135,12 @@ private struct UnifiedSpaceCanvas: View {
             TimelineView(.animation(minimumInterval: 1.0 / 36.0)) { timeline in
                 let t = timeline.date.timeIntervalSinceReferenceDate
                 Canvas(opaque: false, rendersAsynchronously: true) { ctx, size in
-                    // 1. Sao nhấp nháy dịu
                     for s in stars {
                         let alpha = 0.14 + 0.55 * (0.5 + 0.5 * sin(t * s.speed + s.phase))
                         let rect = CGRect(x: s.xRatio * size.width, y: s.yRatio * size.height, width: s.size, height: s.size)
                         ctx.fill(Ellipse().path(in: rect), with: .color(.white.opacity(alpha)))
                     }
 
-                    // 2. Hạt rơi ánh hồng ruby & trắng
                     let heightSpan = Double(size.height) + 40
                     for p in particles {
                         let travel = (p.startOffset + t * p.speed).truncatingRemainder(dividingBy: heightSpan) - 20
@@ -152,7 +150,6 @@ private struct UnifiedSpaceCanvas: View {
                         ctx.fill(Ellipse().path(in: rect), with: .color(tintColor))
                     }
 
-                    // 3. Sao băng ánh hồng ruby mảnh
                     for i in 0..<2 {
                         let period = 6.2 + Double(i) * 2.4
                         let offset = Double(i) * 2.1
@@ -375,7 +372,7 @@ struct StatusCard: View {
 }
 
 // ==========================================================
-// MARK: - MÀN HÌNH CHÍNH (BỐ CỤC MỚI: GAME SHOWCASE + 2 CỘT)
+// MARK: - MÀN HÌNH CHÍNH (GAME SHOWCASE + 2 CỘT)
 // ==========================================================
 struct GameCatalogView: View {
     @StateObject private var store = GameCatalogStore.shared
@@ -467,7 +464,7 @@ struct GameCatalogView: View {
         }
     }
 
-    // MARK: 1. COMPACT TOP BAR (THANH ĐỊNH DANH GỌN + NÚT TẮT NHANH)
+    // MARK: 1. COMPACT TOP BAR
     private var compactTopBar: some View {
         HStack(spacing: 10) {
             ZStack {
@@ -546,7 +543,7 @@ struct GameCatalogView: View {
         .padding(.horizontal, 16)
     }
 
-    // MARK: 2. FEATURED GAME HERO CARD (BỐ CỤC TRUNG TÂM SANG TRỌNG)
+    // MARK: 2. FEATURED GAME HERO CARD
     private var featuredGameHeroCard: some View {
         Group {
             if let game = store.catalog.orderedGames.first {
@@ -594,7 +591,6 @@ struct GameCatalogView: View {
                                 .foregroundColor(.white.opacity(0.62))
                         }
 
-                        // Nút CTA toàn chiều rộng mềm mại
                         HStack(spacing: 8) {
                             Image(systemName: "slider.horizontal.3")
                                 .font(.system(size: 13, weight: .semibold))
@@ -649,7 +645,7 @@ struct GameCatalogView: View {
         }
     }
 
-    // MARK: 3. ANTIBAN CONTROL CARD (GỌN GÀNG, TINH TẾ)
+    // MARK: 3. ANTIBAN CONTROL CARD
     private var antiBanControlCard: some View {
         HStack(spacing: 13) {
             Image(systemName: isAntiBanFakeEnabled ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
@@ -710,7 +706,7 @@ struct GameCatalogView: View {
         .padding(.horizontal, 16)
     }
 
-    // MARK: 4. SYSTEM STATUS GRID (LƯỚI 2 CỘT CÂN ĐỐI)
+    // MARK: 4. SYSTEM STATUS GRID
     private var systemStatusGrid: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("TRẠNG THÁI HỆ THỐNG")
@@ -735,7 +731,7 @@ struct GameCatalogView: View {
 }
 
 // ==========================================================
-// MARK: - MÀN HÌNH CHI TIẾT (CHIPS DANH MỤC LƯỚT NGANG + DANH SÁCH MOD)
+// MARK: - MÀN HÌNH CHI TIẾT (CHỌN DANH MỤC MENU DROPDOWN NHƯ CŨ)
 // ==========================================================
 private struct GameDetailView: View {
     let gameID: String
@@ -777,13 +773,15 @@ private struct GameDetailView: View {
         guard let selected = game.tabIDs else { return own }
         return own.filter { selected.contains($0.id) }
     }
+    private var currentTab: GameCatalogTab? { availableTabs.first(where: { $0.id == selectedTabID }) ?? availableTabs.first }
+    private var currentCount: Int { (game?.items ?? []).filter { $0.hidden != true && $0.category.rawValue == selectedTabID }.count }
 
     var body: some View {
         ZStack {
             ModernBackground(urlString: authManager.publicBackgroundURL, particleCount: 16)
             VStack(spacing: 12) {
                 headerSection
-                horizontalCategoryChips
+                categoryBar
                 modList
             }
             .safeAreaInset(edge: .bottom) { launchButton }
@@ -837,127 +835,140 @@ private struct GameDetailView: View {
                 iPhoneHaptics.shared.playTap(); withAnimation(.easeInOut(duration: 0.2)) { isTabBarHidden = false }; dismiss()
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundColor(.white)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(CatalogRubyPalette.surface.opacity(0.88)))
-                    .overlay(Circle().strokeBorder(CatalogRubyPalette.borderGradient, lineWidth: 0.9))
+                    .overlay(Circle().strokeBorder(CatalogRubyPalette.borderGradient, lineWidth: 0.95))
             }
-
             VStack(alignment: .leading, spacing: 2) {
                 Text(game?.name ?? "Game")
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundColor(.white).lineLimit(1)
-                HStack(spacing: 5) {
-                    Circle()
-                        .fill(activeCountInGame > 0 ? CatalogRubyPalette.soft : .white.opacity(0.4))
-                        .frame(width: 5, height: 5)
-                    Text(activeCountInGame > 0 ? "\(activeCountInGame) mod đang bật" : "Sẵn sàng kích hoạt")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(activeCountInGame > 0 ? CatalogRubyPalette.soft : .white.opacity(0.55))
-                }
-            }
-
-            Spacer(minLength: 4)
-
-            // Nút lọc nhanh "Đang bật"
-            Button {
-                iPhoneHaptics.shared.playTap()
-                withAnimation(.spring(response: 0.26, dampingFraction: 0.78)) { onlyActiveFilter.toggle() }
-            } label: {
                 HStack(spacing: 4) {
-                    Image(systemName: onlyActiveFilter ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text("Đang bật")
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    Circle()
+                        .fill(activeCountInGame > 0 ? CatalogRubyPalette.soft : .white.opacity(0.45))
+                        .frame(width: 5, height: 5)
+                    Text(activeCountInGame > 0 ? "\(activeCountInGame) mod đang bật" : "Sẵn sàng")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(activeCountInGame > 0 ? CatalogRubyPalette.soft : .white.opacity(0.6))
                 }
-                .foregroundColor(onlyActiveFilter ? .white : .white.opacity(0.72))
-                .padding(.horizontal, 10)
-                .frame(height: 34)
-                .background(
-                    onlyActiveFilter
-                    ? AnyShapeStyle(LinearGradient(colors: [CatalogRubyPalette.primary, CatalogRubyPalette.deepPrimary], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    : AnyShapeStyle(CatalogRubyPalette.surface.opacity(0.85))
-                )
-                .clipShape(Capsule())
-                .overlay(Capsule().strokeBorder(CatalogRubyPalette.borderGradient, lineWidth: 0.85))
             }
-            .buttonStyle(.plain)
-
+            Spacer(minLength: 4)
             if totalActiveAllGames > 0 || isDisablingAll {
                 Button {
                     forceDisableAll(playSound: true)
                 } label: {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 5) {
                         if isDisablingAll {
                             ProgressView().tint(.white).scaleEffect(0.7)
+                            Text("Đang tắt").font(.system(size: 10.5, weight: .bold, design: .rounded))
                         } else {
                             Image(systemName: "power").font(.system(size: 11, weight: .bold))
+                            Text("Tắt all").font(.system(size: 10.5, weight: .bold, design: .rounded))
                             Text("\(totalActiveAllGames)")
-                                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                                .font(.system(size: 9, weight: .bold, design: .rounded))
+                                .foregroundColor(.white)
+                                .frame(minWidth: 16, minHeight: 16)
+                                .background(CatalogRubyPalette.surface)
+                                .clipShape(Circle())
                         }
                     }
                     .foregroundColor(.white)
                     .padding(.horizontal, 10)
-                    .frame(height: 34)
-                    .background(CatalogRubyPalette.primary)
-                    .clipShape(Capsule())
+                    .padding(.vertical, 7)
+                    .background(
+                        LinearGradient(
+                            colors: [CatalogRubyPalette.primary, CatalogRubyPalette.deepPrimary],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(CatalogRubyPalette.soft.opacity(0.45), lineWidth: 0.85)
+                    )
                 }
                 .disabled(isDisablingAll)
                 .buttonStyle(ClassicScaleButtonStyle())
             }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
+            SecureCatalogImage(urlString: game?.iconURL ?? "", placeholder: Image(systemName: "gamecontroller.fill"))
+                .frame(width: 38, height: 38)
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .strokeBorder(CatalogRubyPalette.borderGradient, lineWidth: 1.0)
+                )
+        }.padding(.horizontal, 16).padding(.top, 6)
     }
 
-    // MARK: HORIZONTAL CATEGORY CHIPS (THAY CHO MENU DROPDOWN CŨ - CHẠM CHUYỂN TAB 1 CHẠM)
-    private var horizontalCategoryChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+    // MARK: CATEGORY BAR (TRẢ LẠI Y NHƯ CŨ VỚI TÔNG MÀU RUBY DỊU)
+    private var categoryBar: some View {
+        HStack(spacing: 9) {
+            Menu {
                 ForEach(availableTabs) { tab in
                     let count = (game?.items ?? []).filter { $0.hidden != true && $0.category.rawValue == tab.id }.count
-                    let isSelected = selectedTabID == tab.id
-
                     Button {
-                        iPhoneHaptics.shared.playTap()
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
-                            selectedTabID = tab.id
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: tab.icon)
-                                .font(.system(size: 11.5, weight: .semibold))
-                            Text(tab.title)
-                                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                            Text("\(count)")
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(isSelected ? Color.white.opacity(0.2) : CatalogRubyPalette.pillFill)
-                                .clipShape(Capsule())
-                        }
-                        .foregroundColor(isSelected ? .white : .white.opacity(0.68))
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 8.5)
-                        .background(
-                            isSelected
-                            ? AnyShapeStyle(LinearGradient(colors: [CatalogRubyPalette.primary, CatalogRubyPalette.deepPrimary], startPoint: .leading, endPoint: .trailing))
-                            : AnyShapeStyle(CatalogRubyPalette.surface.opacity(0.84))
-                        )
-                        .clipShape(Capsule())
-                        .overlay(
-                            Capsule().strokeBorder(
-                                isSelected ? CatalogRubyPalette.soft.opacity(0.6) : Color.white.opacity(0.12),
-                                lineWidth: 0.85
-                            )
-                        )
-                    }
-                    .buttonStyle(.plain)
+                        iPhoneHaptics.shared.playTap(); withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { selectedTabID = tab.id }
+                    } label: { Label("\(tab.title) (\(count))", systemImage: tab.icon) }
                 }
-            }
-            .padding(.horizontal, 16)
-        }
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: currentTab?.icon ?? "square.grid.2x2.fill").font(.system(size: 13, weight: .bold))
+                    Text(currentTab?.title.uppercased() ?? "DANH MỤC").font(.system(size: 12.5, weight: .bold, design: .rounded)).lineLimit(1)
+                    Text("\(currentCount)")
+                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .frame(minWidth: 18, minHeight: 18)
+                        .background(CatalogRubyPalette.surface.opacity(0.85))
+                        .clipShape(Capsule())
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(
+                    LinearGradient(
+                        colors: [CatalogRubyPalette.primary, CatalogRubyPalette.deepPrimary],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(CatalogRubyPalette.soft.opacity(0.45), lineWidth: 0.85)
+                )
+            }.frame(maxWidth: .infinity)
+
+            Button {
+                iPhoneHaptics.shared.playTap(); withAnimation(.spring(response: 0.26, dampingFraction: 0.78)) { onlyActiveFilter.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: onlyActiveFilter ? "checkmark.circle.fill" : "circle.dashed").font(.system(size: 12, weight: .bold))
+                    Text("Đang bật").font(.system(size: 12, weight: .bold, design: .rounded))
+                }
+                .foregroundColor(.white.opacity(onlyActiveFilter ? 1.0 : 0.78))
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .background(Group {
+                    if onlyActiveFilter {
+                        LinearGradient(
+                            colors: [CatalogRubyPalette.primary, CatalogRubyPalette.deepPrimary],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    } else {
+                        CatalogRubyPalette.surface.opacity(0.86)
+                    }
+                })
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(onlyActiveFilter ? CatalogRubyPalette.activeBorderGradient : CatalogRubyPalette.borderGradient, lineWidth: 0.9)
+                )
+            }.buttonStyle(.plain)
+        }.padding(.horizontal, 16)
     }
 
     private var modList: some View {
