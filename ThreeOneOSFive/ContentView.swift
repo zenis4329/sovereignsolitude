@@ -5,28 +5,34 @@ import Darwin
 import MachO
 
 // ==========================================================
-// MARK: - BẢNG MÀU ĐỎ NEON (CRIMSON NEON PALETTE)
+// MARK: - BẢNG MÀU ĐỎ RUBY DỊU SANG (REFINED RUBY / ROSE PALETTE)
 // ==========================================================
-private enum NeonRedPalette {
-    static let primary = Color(red: 1.0, green: 0.11, blue: 0.24)      // Đỏ Neon rực (#FF1C3D)
-    static let bright = Color(red: 1.0, green: 0.32, blue: 0.42)       // Đỏ sáng phát quang
-    static let deep = Color(red: 0.45, green: 0.02, blue: 0.08)        // Đỏ thẫm nền card
-    static let glow = Color(red: 1.0, green: 0.08, blue: 0.20)         // Ánh sáng tỏa (Shadow)
+private enum LuxuryRubyPalette {
+    static let primary = Color(red: 0.88, green: 0.14, blue: 0.28)     // Đỏ Ruby đầm mắt (#E02447)
+    static let soft = Color(red: 0.96, green: 0.42, blue: 0.50)        // Ánh hồng san hô dịu (#F56B80)
+    static let surface = Color(red: 0.06, green: 0.03, blue: 0.04)     // Nền đen pha ruby rất nhẹ
+    static let pillFill = Color(red: 0.88, green: 0.14, blue: 0.28).opacity(0.11)
+    static let borderGradient = LinearGradient(
+        colors: [
+            Color(red: 0.95, green: 0.35, blue: 0.45).opacity(0.65),
+            Color.white.opacity(0.08),
+            Color(red: 0.88, green: 0.14, blue: 0.28).opacity(0.35)
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
 }
 
 // ==========================================================
 // MARK: - BỘ KIỂM TRA ANTI-CRACK & ANTI-DYLIB CHÍNH XÁC (KHÔNG BẮT NHẦM KÝ IPA)
 // ==========================================================
 struct ContentViewSecurityGuard {
-    /// Kiểm tra môi trường + dylib lạ tiêm từ ngoài bundle của ứng dụng
     static func evaluate() -> SecurityStatus {
-        // 1. Lấy kết quả kiểm tra chuẩn từ AntiDebug (Debugger, Frida, Hook Libs, Proxy)
         let baseStatus = AntiDebug.checkEnvironment()
         if baseStatus != .safe {
             return baseStatus
         }
 
-        // 2. Kiểm tra biến môi trường DYLD_INSERT_LIBRARIES (chỉ bắt dylib ngoài thư mục app hoặc dylib hook)
         if hasUnauthorizedInsertedDylib() {
             return .crackDetected("DYLIB_INJECT")
         }
@@ -40,13 +46,11 @@ struct ContentViewSecurityGuard {
         #else
         let appBundlePath = Bundle.main.bundlePath.lowercased()
 
-        // Kiểm tra biến môi trường DYLD_INSERT_LIBRARIES
         if let envPtr = getenv("DYLD_INSERT_LIBRARIES") {
             let envValue = String(cString: envPtr).trimmingCharacters(in: .whitespacesAndNewlines)
             if !envValue.isEmpty {
                 let paths = envValue.split(separator: ":").map { String($0).lowercased() }
                 for path in paths {
-                    // Nếu dylib không nằm trong chính gói .app hiện tại -> chắc chắn bị tiêm từ ngoài
                     if !path.hasPrefix(appBundlePath) {
                         return true
                     }
@@ -54,7 +58,6 @@ struct ContentViewSecurityGuard {
             }
         }
 
-        // Quét các image đang nạp: chỉ chặn dylib nằm trong thư mục tweak/jailbreak bên ngoài hệ thống iOS chuẩn
         let forbiddenPrefixes = [
             "/library/mobilesubstrate",
             "/usr/lib/tweak",
@@ -92,35 +95,32 @@ private struct HardCrackLockOverlay: View {
 
             VStack(spacing: 18) {
                 Image(systemName: status == .proxyDetected ? "wifi.exclamationmark" : "lock.slash.fill")
-                    .font(.system(size: 42, weight: .bold))
-                    .foregroundColor(NeonRedPalette.primary)
-                    .shadow(color: NeonRedPalette.glow.opacity(0.9), radius: 12)
+                    .font(.system(size: 40, weight: .semibold))
+                    .foregroundColor(LuxuryRubyPalette.soft)
 
                 Text(status == .proxyDetected ? "𝐒𝐨𝐯𝐞𝐫𝐞𝐢𝐠𝐧 𝐒𝐨𝐥𝐢𝐭𝐮𝐝𝐞 ........." : "𝐒𝐨𝐯𝐞𝐫𝐞𝐢𝐠𝐧 𝐒𝐨𝐥𝐢𝐭𝐮𝐝𝐞 NO CRACK")
-                    .font(.system(size: 24, weight: .black, design: .serif))
+                    .font(.system(size: 23, weight: .bold, design: .serif))
                     .foregroundColor(.white)
                     .multilineTextAlignment(.center)
-                    .shadow(color: NeonRedPalette.glow.opacity(0.9), radius: 12)
 
                 Text(status == .proxyDetected
                      ? "Phát hiện Proxy / VPN bắt gói tin. Toàn bộ chức năng đã bị vô hiệu hóa."
                      : "Phát hiện can thiệp Dylib / Công cụ Crack. Toàn bộ nút bấm đã bị khóa.")
-                    .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.78))
+                    .font(.system(size: 12.5, weight: .regular, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.72))
                     .multilineTextAlignment(.center)
             }
             .padding(32)
-            .background(Color(red: 0.1, green: 0.0, blue: 0.02).opacity(0.96))
+            .background(LuxuryRubyPalette.surface.opacity(0.96))
             .cornerRadius(22)
             .overlay(
                 RoundedRectangle(cornerRadius: 22)
-                    .stroke(NeonRedPalette.primary.opacity(0.9), lineWidth: 1.8)
+                    .stroke(LuxuryRubyPalette.borderGradient, lineWidth: 1.1)
             )
-            .shadow(color: NeonRedPalette.glow.opacity(0.45), radius: 16)
             .padding(26)
         }
         .contentShape(Rectangle())
-        .onTapGesture { } // Chặn tuyệt đối mọi thao tác chạm xuyên qua
+        .onTapGesture { }
     }
 }
 
@@ -146,12 +146,12 @@ struct AppBackground: View {
                     .opacity(0.65)
                 }
 
-                // Vignette đen pha ánh đỏ nhẹ ở đáy để nổi bật viền đỏ neon
+                // Lớp phủ tối dịu, không bị ám đỏ gắt
                 LinearGradient(
                     colors: [
-                        Color.black.opacity(0.35),
-                        Color.black.opacity(0.62),
-                        Color(red: 0.08, green: 0.0, blue: 0.02).opacity(0.92)
+                        Color.black.opacity(0.38),
+                        Color.black.opacity(0.68),
+                        Color(red: 0.04, green: 0.02, blue: 0.03).opacity(0.95)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -164,7 +164,7 @@ struct AppBackground: View {
 }
 
 // ==========================================================
-// MARK: - STYLES (NEON RED - TỐI GIẢN, NHẸ GPU)
+// MARK: - STYLES (SOFT RUBY GLASS - MỊN, DỊU MẮT, SANG TRỌNG)
 // ==========================================================
 extension View {
     func neonCard(cornerRadius: CGFloat = 20, padding: CGFloat = 16) -> some View {
@@ -175,8 +175,8 @@ extension View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color(red: 0.08, green: 0.01, blue: 0.02).opacity(0.84),
-                                Color.black.opacity(0.82)
+                                Color(red: 0.09, green: 0.04, blue: 0.05).opacity(0.82),
+                                Color(red: 0.04, green: 0.02, blue: 0.03).opacity(0.88)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -185,20 +185,9 @@ extension View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                NeonRedPalette.primary,
-                                NeonRedPalette.primary.opacity(0.32),
-                                NeonRedPalette.bright.opacity(0.9)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.25
-                    )
+                    .strokeBorder(LuxuryRubyPalette.borderGradient, lineWidth: 0.9)
             )
-            .shadow(color: NeonRedPalette.glow.opacity(0.28), radius: 9)
+            .shadow(color: Color.black.opacity(0.45), radius: 12, y: 6)
     }
 }
 
@@ -260,7 +249,7 @@ struct ContentView: View {
                     .zIndex(9999)
             }
         }
-        .tint(NeonRedPalette.primary)
+        .tint(LuxuryRubyPalette.primary)
         .imageScale(.small)
         .onAppear {
             enforceGuardCheck()
@@ -285,28 +274,21 @@ struct ContentView: View {
         }
     }
 
-    // MARK: TAB BAR (ĐEN TUYỀN + VIỀN ĐỎ NEON)
+    // MARK: TAB BAR (ĐEN MỊN + VIỀN RUBY MẢNH TINH TẾ)
     private var floatingTabBar: some View {
         HStack(spacing: 6) {
             tabButton(icon: "house.fill", title: "Trang chủ", tag: AppSection.home.rawValue)
             tabButton(icon: "lock.shield.fill", title: "Chức năng", tag: AppSection.games.rawValue)
         }
-        .padding(7)
+        .padding(6)
         .background(
             Capsule()
-                .fill(Color.black.opacity(0.92))
+                .fill(Color(red: 0.06, green: 0.03, blue: 0.04).opacity(0.94))
                 .overlay(
                     Capsule()
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [NeonRedPalette.primary, NeonRedPalette.primary.opacity(0.4), NeonRedPalette.bright],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            ),
-                            lineWidth: 1.3
-                        )
+                        .strokeBorder(LuxuryRubyPalette.borderGradient, lineWidth: 1)
                 )
-                .shadow(color: NeonRedPalette.glow.opacity(0.45), radius: 12)
+                .shadow(color: Color.black.opacity(0.6), radius: 14, y: 6)
         )
     }
 
@@ -322,15 +304,15 @@ struct ContentView: View {
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: icon)
-                    .font(.system(size: 16, weight: isSelected ? .bold : .medium))
+                    .font(.system(size: 15, weight: isSelected ? .semibold : .medium))
 
                 if isSelected {
                     Text(title)
-                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                        .font(.system(size: 13.5, weight: .semibold, design: .rounded))
                         .lineLimit(1)
                 }
             }
-            .foregroundColor(isSelected ? .white : .white.opacity(0.55))
+            .foregroundColor(isSelected ? .white : .white.opacity(0.5))
             .padding(.horizontal, isSelected ? 20 : 16)
             .padding(.vertical, 11)
             .background(
@@ -339,12 +321,14 @@ struct ContentView: View {
                         Capsule()
                             .fill(
                                 LinearGradient(
-                                    colors: [NeonRedPalette.primary, Color(red: 0.78, green: 0.04, blue: 0.16)],
+                                    colors: [
+                                        LuxuryRubyPalette.primary,
+                                        Color(red: 0.65, green: 0.09, blue: 0.20)
+                                    ],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
                             )
-                            .shadow(color: NeonRedPalette.glow.opacity(0.75), radius: 8)
                             .matchedGeometryEffect(id: "TAB_BG", in: tabAnimation)
                     }
                 }
@@ -356,7 +340,7 @@ struct ContentView: View {
 }
 
 // ==========================================================
-// MARK: - DASHBOARD (BỐ CỤC MỚI: SPOTLIGHT CENTER + GRID 2 CỘT)
+// MARK: - DASHBOARD (BỐ CỤC SPOTLIGHT CENTER + GRID 2 CỘT)
 // ==========================================================
 private struct DashboardView: View {
     @Environment(\.appLanguage) private var language
@@ -423,18 +407,17 @@ private struct DashboardView: View {
         HStack {
             HStack(spacing: 7) {
                 Circle()
-                    .fill(NeonRedPalette.primary)
-                    .frame(width: 7, height: 7)
-                    .shadow(color: NeonRedPalette.glow, radius: 5)
-                Text("CRIMSON CORE • ONLINE")
-                    .font(.system(size: 10.5, weight: .black, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.9))
-                    .tracking(1.5)
+                    .fill(LuxuryRubyPalette.soft)
+                    .frame(width: 6, height: 6)
+                Text("RUBY SYSTEM • ONLINE")
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.82))
+                    .tracking(1.4)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(Capsule().fill(Color.black.opacity(0.78)))
-            .overlay(Capsule().strokeBorder(NeonRedPalette.primary.opacity(0.65), lineWidth: 1))
+            .background(Capsule().fill(LuxuryRubyPalette.surface.opacity(0.85)))
+            .overlay(Capsule().strokeBorder(LuxuryRubyPalette.borderGradient, lineWidth: 0.9))
 
             Spacer()
 
@@ -444,43 +427,35 @@ private struct DashboardView: View {
                 showSettings = true
             } label: {
                 Image(systemName: "gearshape.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(NeonRedPalette.bright)
+                    .font(.system(size: 15.5, weight: .medium))
+                    .foregroundColor(.white.opacity(0.9))
                     .frame(width: 38, height: 38)
-                    .background(Circle().fill(Color.black.opacity(0.82)))
-                    .overlay(Circle().strokeBorder(NeonRedPalette.primary.opacity(0.9), lineWidth: 1.2))
-                    .shadow(color: NeonRedPalette.glow.opacity(0.45), radius: 7)
+                    .background(Circle().fill(LuxuryRubyPalette.surface.opacity(0.88)))
+                    .overlay(Circle().strokeBorder(LuxuryRubyPalette.borderGradient, lineWidth: 0.9))
             }
             .disabled(isLocked)
             .buttonStyle(ClassicScaleButtonStyle())
         }
     }
 
-    // MARK: 2. HERO SPOTLIGHT CARD (BỐ CỤC TRUNG TÂM CÂN ĐỐI)
+    // MARK: 2. HERO SPOTLIGHT CARD
     private var heroSpotlightCard: some View {
         VStack(spacing: 12) {
             ZStack {
                 Circle()
                     .fill(
                         RadialGradient(
-                            colors: [NeonRedPalette.glow.opacity(0.42), Color.clear],
+                            colors: [LuxuryRubyPalette.primary.opacity(0.22), Color.clear],
                             center: .center,
                             startRadius: 24,
-                            endRadius: 54
+                            endRadius: 52
                         )
                     )
-                    .frame(width: 104, height: 104)
+                    .frame(width: 100, height: 100)
 
                 Circle()
-                    .stroke(
-                        AngularGradient(
-                            colors: [NeonRedPalette.primary, .white.opacity(0.8), NeonRedPalette.primary],
-                            center: .center
-                        ),
-                        lineWidth: 2
-                    )
-                    .frame(width: 86, height: 86)
-                    .shadow(color: NeonRedPalette.glow.opacity(0.8), radius: 8)
+                    .stroke(LuxuryRubyPalette.borderGradient, lineWidth: 1.5)
+                    .frame(width: 84, height: 84)
 
                 CachedRemoteImage(url: catalogStore.catalog.brandAvatarURL.flatMap(URL.init(string:))) {
                     AppLogo(size: 74)
@@ -488,19 +463,17 @@ private struct DashboardView: View {
                 .scaledToFill()
                 .frame(width: 74, height: 74)
                 .clipShape(Circle())
-                .overlay(Circle().stroke(NeonRedPalette.primary.opacity(0.6), lineWidth: 1))
             }
 
             VStack(spacing: 5) {
                 Text(catalogStore.catalog.brandTitle ?? "Sovereign Solitude")
-                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .font(.system(size: 21, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
                     .lineLimit(1)
-                    .shadow(color: NeonRedPalette.glow.opacity(0.75), radius: 8)
 
                 Text(catalogStore.catalog.brandSubtitle ?? language.text("dashboard.tagline"))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.white.opacity(0.72))
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundColor(.white.opacity(0.65))
                     .lineLimit(1)
             }
 
@@ -522,26 +495,26 @@ private struct DashboardView: View {
     private func badgePill(icon: String, text: String, isError: Bool = false) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 8.5, weight: .bold))
-                .foregroundColor(isError ? .red : NeonRedPalette.bright)
+                .font(.system(size: 8.5, weight: .semibold))
+                .foregroundColor(isError ? .gray : LuxuryRubyPalette.soft)
             Text(text)
-                .font(.system(size: 9, weight: .black, design: .monospaced))
-                .tracking(0.8)
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .tracking(0.7)
         }
-        .foregroundColor(.white)
+        .foregroundColor(.white.opacity(0.92))
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
-        .background(NeonRedPalette.primary.opacity(0.14))
+        .background(LuxuryRubyPalette.pillFill)
         .clipShape(Capsule())
-        .overlay(Capsule().strokeBorder(NeonRedPalette.primary.opacity(0.75), lineWidth: 0.9))
+        .overlay(Capsule().strokeBorder(LuxuryRubyPalette.primary.opacity(0.32), lineWidth: 0.7))
     }
 
-    // MARK: 3. DEVICE TELEMETRY (LƯỚI 2 CỘT RỘNG RÃI)
+    // MARK: 3. DEVICE TELEMETRY (LƯỚI 2 CỘT)
     private var deviceGridSection: some View {
         HStack(spacing: 12) {
             telemetryCard(
                 icon: "iphone",
-                label: "THIẾT BỊ HIỆN TẠI",
+                label: "THIẾT BỊ",
                 value: AppInfo.hardwareDisplayName
             )
             telemetryCard(
@@ -555,27 +528,27 @@ private struct DashboardView: View {
     private func telemetryCard(icon: String, label: String, value: String) -> some View {
         HStack(spacing: 11) {
             Image(systemName: icon)
-                .font(.system(size: 16, weight: .bold))
-                .foregroundColor(.white)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(LuxuryRubyPalette.soft)
                 .frame(width: 36, height: 36)
                 .background(
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(NeonRedPalette.primary.opacity(0.22))
+                        .fill(LuxuryRubyPalette.pillFill)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(NeonRedPalette.primary.opacity(0.85), lineWidth: 1)
+                        .strokeBorder(LuxuryRubyPalette.primary.opacity(0.3), lineWidth: 0.8)
                 )
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
-                    .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.55))
+                    .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.48))
                     .tracking(0.7)
 
                 Text(value)
-                    .font(.system(size: 13, weight: .black, design: .rounded))
-                    .foregroundColor(.white)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundColor(.white.opacity(0.95))
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
             }
@@ -596,34 +569,33 @@ private struct DashboardView: View {
                 HStack {
                     HStack(spacing: 6) {
                         Image(systemName: "key.fill")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(NeonRedPalette.bright)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(LuxuryRubyPalette.soft)
                         Text("THỜI HẠN LICENSE")
-                            .font(.system(size: 10.5, weight: .black, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.8))
-                            .tracking(1.4)
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.75))
+                            .tracking(1.3)
                     }
 
                     Spacer()
 
                     HStack(spacing: 5) {
                         Circle()
-                            .fill(isExpired ? Color.gray : NeonRedPalette.primary)
-                            .frame(width: 6, height: 6)
-                            .shadow(color: isExpired ? .clear : NeonRedPalette.glow, radius: 5)
+                            .fill(isExpired ? Color.gray : LuxuryRubyPalette.soft)
+                            .frame(width: 5.5, height: 5.5)
                         Text(isExpired ? "EXPIRED" : "ACTIVE")
-                            .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                            .foregroundColor(isExpired ? .gray : NeonRedPalette.bright)
-                            .tracking(1)
+                            .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                            .foregroundColor(isExpired ? .gray : LuxuryRubyPalette.soft)
+                            .tracking(0.9)
                     }
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(NeonRedPalette.primary.opacity(0.12))
+                    .background(LuxuryRubyPalette.pillFill)
                     .clipShape(Capsule())
                     .overlay(
                         Capsule().strokeBorder(
-                            isExpired ? Color.gray.opacity(0.5) : NeonRedPalette.primary.opacity(0.8),
-                            lineWidth: 0.9
+                            isExpired ? Color.gray.opacity(0.35) : LuxuryRubyPalette.primary.opacity(0.35),
+                            lineWidth: 0.8
                         )
                     )
                 }
@@ -631,39 +603,38 @@ private struct DashboardView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(remainingTime)
-                            .font(.system(size: 28, weight: .black, design: .monospaced))
+                            .font(.system(size: 27, weight: .bold, design: .monospaced))
                             .foregroundColor(isExpired ? .gray : .white)
-                            .shadow(color: isExpired ? .clear : NeonRedPalette.glow.opacity(0.75), radius: 8)
 
                         if !authManager.expireDate.isEmpty {
                             Text("Hết hạn: \(authManager.expireDate)")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundColor(.white.opacity(0.55))
+                                .font(.system(size: 11, weight: .regular))
+                                .foregroundColor(.white.opacity(0.48))
                         }
                     }
                     Spacer()
                 }
 
-                Divider().background(NeonRedPalette.primary.opacity(0.35))
+                Divider().background(Color.white.opacity(0.1))
 
                 HStack(spacing: 10) {
                     HStack(spacing: 6) {
                         Image(systemName: "lock.fill")
                             .font(.system(size: 11))
-                            .foregroundColor(NeonRedPalette.bright)
+                            .foregroundColor(LuxuryRubyPalette.soft.opacity(0.85))
                         Text(maskedKeyPreview)
-                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.92))
+                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.88))
                             .lineLimit(1)
                     }
                     .padding(.horizontal, 12)
                     .frame(height: 38)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(NeonRedPalette.primary.opacity(0.08))
+                    .background(Color.white.opacity(0.04))
                     .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .strokeBorder(NeonRedPalette.primary.opacity(0.45), lineWidth: 0.9)
+                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8)
                     )
 
                     Button {
@@ -678,9 +649,9 @@ private struct DashboardView: View {
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: licenseKeyCopied ? "checkmark" : "doc.on.doc.fill")
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.system(size: 11.5, weight: .semibold))
                             Text(licenseKeyCopied ? "Đã chép" : "Copy Key")
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
                         }
                         .foregroundColor(.white)
                         .padding(.horizontal, 14)
@@ -689,15 +660,14 @@ private struct DashboardView: View {
                             RoundedRectangle(cornerRadius: 11, style: .continuous)
                                 .fill(
                                     licenseKeyCopied
-                                    ? NeonRedPalette.primary
-                                    : Color(red: 0.14, green: 0.01, blue: 0.03)
+                                    ? LuxuryRubyPalette.primary
+                                    : LuxuryRubyPalette.primary.opacity(0.22)
                                 )
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .strokeBorder(NeonRedPalette.primary, lineWidth: 1.2)
+                                .strokeBorder(LuxuryRubyPalette.primary.opacity(0.55), lineWidth: 0.9)
                         )
-                        .shadow(color: NeonRedPalette.glow.opacity(0.45), radius: 6)
                     }
                     .disabled(isLocked)
                     .buttonStyle(ClassicScaleButtonStyle())
@@ -725,12 +695,12 @@ private struct DashboardView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 7) {
                 Image(systemName: "paperplane.fill")
-                    .font(.system(size: 11.5, weight: .bold))
-                    .foregroundColor(NeonRedPalette.bright)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(LuxuryRubyPalette.soft)
                 Text("CỘNG ĐỒNG & HỖ TRỢ")
-                    .font(.system(size: 10.5, weight: .black, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.85))
-                    .tracking(1.4)
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.78))
+                    .tracking(1.3)
             }
 
             VStack(spacing: 9) {
@@ -742,37 +712,34 @@ private struct DashboardView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "globe")
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundColor(.white)
+                                .font(.system(size: 13.5, weight: .semibold))
+                                .foregroundColor(LuxuryRubyPalette.soft)
                                 .frame(width: 30, height: 30)
-                                .background(
-                                    LinearGradient(
-                                        colors: [NeonRedPalette.primary, Color(red: 0.72, green: 0.03, blue: 0.14)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
+                                .background(LuxuryRubyPalette.pillFill)
                                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                                .shadow(color: NeonRedPalette.glow.opacity(0.55), radius: 5)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .strokeBorder(LuxuryRubyPalette.primary.opacity(0.32), lineWidth: 0.8)
+                                )
 
                             Text(link.name)
-                                .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                                .foregroundColor(.white)
+                                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                                .foregroundColor(.white.opacity(0.94))
                                 .lineLimit(1)
 
                             Spacer()
 
                             Image(systemName: "arrow.up.right")
-                                .font(.system(size: 12, weight: .black))
-                                .foregroundColor(NeonRedPalette.bright)
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundColor(.white.opacity(0.45))
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
-                        .background(NeonRedPalette.primary.opacity(0.07))
+                        .background(Color.white.opacity(0.035))
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(NeonRedPalette.primary.opacity(0.65), lineWidth: 1)
+                                .strokeBorder(Color.white.opacity(0.1), lineWidth: 0.8)
                         )
                     }
                     .disabled(isLocked)
@@ -809,15 +776,14 @@ struct NoticeBannerView: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.88).ignoresSafeArea()
+            Color.black.opacity(0.86).ignoresSafeArea()
 
             VStack(spacing: 18) {
                 VStack(spacing: 12) {
                     ZStack {
                         Circle()
-                            .stroke(NeonRedPalette.primary, lineWidth: 2.2)
+                            .stroke(LuxuryRubyPalette.borderGradient, lineWidth: 1.6)
                             .frame(width: 84, height: 84)
-                            .shadow(color: NeonRedPalette.glow.opacity(0.9), radius: 10)
 
                         SecureRemoteImage(
                             urlString: authManager.publicAvatarURL,
@@ -828,31 +794,29 @@ struct NoticeBannerView: View {
                     }
 
                     Text(store.catalog.brandTitle ?? "Sovereign Solitude")
-                        .font(.system(size: 21, weight: .black, design: .rounded))
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
                         .foregroundColor(.white)
-                        .shadow(color: NeonRedPalette.glow.opacity(0.75), radius: 7)
 
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(NeonRedPalette.primary)
+                            .fill(LuxuryRubyPalette.soft)
                             .frame(width: 5, height: 5)
-                            .shadow(color: NeonRedPalette.glow, radius: 4)
                         Text("THÔNG BÁO HỆ THỐNG")
-                            .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                            .foregroundColor(NeonRedPalette.bright)
-                            .tracking(1.8)
+                            .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                            .foregroundColor(LuxuryRubyPalette.soft)
+                            .tracking(1.6)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(Capsule().fill(NeonRedPalette.primary.opacity(0.12)))
-                    .overlay(Capsule().strokeBorder(NeonRedPalette.primary.opacity(0.65), lineWidth: 0.9))
+                    .background(Capsule().fill(LuxuryRubyPalette.pillFill))
+                    .overlay(Capsule().strokeBorder(LuxuryRubyPalette.primary.opacity(0.32), lineWidth: 0.8))
                 }
                 .padding(.top, 4)
 
                 ScrollView(.vertical, showsIndicators: false) {
                     Text(noticeMessage)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.white.opacity(0.94))
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.white.opacity(0.9))
                         .multilineTextAlignment(.center)
                         .lineSpacing(5)
                         .padding(.horizontal, 6)
@@ -862,10 +826,10 @@ struct NoticeBannerView: View {
                 .padding(15)
                 .background(
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .fill(NeonRedPalette.primary.opacity(0.06))
+                        .fill(Color.white.opacity(0.035))
                         .overlay(
                             RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                .strokeBorder(NeonRedPalette.primary.opacity(0.45), lineWidth: 1)
+                                .strokeBorder(Color.white.opacity(0.1), lineWidth: 0.8)
                         )
                 )
 
@@ -876,20 +840,22 @@ struct NoticeBannerView: View {
                         onDismiss()
                     } label: {
                         Text("ĐÃ HIỂU")
-                            .font(.system(size: 14.5, weight: .black, design: .rounded))
-                            .tracking(1)
+                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                            .tracking(0.8)
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 48)
+                            .frame(height: 46)
                             .background(
                                 LinearGradient(
-                                    colors: [NeonRedPalette.primary, Color(red: 0.76, green: 0.03, blue: 0.14)],
+                                    colors: [
+                                        LuxuryRubyPalette.primary,
+                                        Color(red: 0.65, green: 0.09, blue: 0.20)
+                                    ],
                                     startPoint: .leading,
                                     endPoint: .trailing
                                 )
                             )
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .shadow(color: NeonRedPalette.glow.opacity(0.65), radius: 10)
                     }
                     .disabled(isLocked)
                     .buttonStyle(ClassicScaleButtonStyle())
@@ -901,19 +867,19 @@ struct NoticeBannerView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "clock.arrow.circlepath")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 12, weight: .medium))
                             Text("ẨN TRONG 1 GIỜ")
-                                .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                                .tracking(0.8)
+                                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                .tracking(0.6)
                         }
-                        .foregroundColor(.white.opacity(0.88))
+                        .foregroundColor(.white.opacity(0.75))
                         .frame(maxWidth: .infinity)
-                        .frame(height: 44)
-                        .background(Color.black.opacity(0.8))
+                        .frame(height: 43)
+                        .background(Color.white.opacity(0.04))
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(NeonRedPalette.primary.opacity(0.75), lineWidth: 1.1)
+                                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
                         )
                     }
                     .disabled(isLocked)
@@ -923,19 +889,12 @@ struct NoticeBannerView: View {
             .padding(22)
             .background(
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .fill(Color(red: 0.06, green: 0.0, blue: 0.01).opacity(0.96))
+                    .fill(LuxuryRubyPalette.surface.opacity(0.96))
                     .overlay(
                         RoundedRectangle(cornerRadius: 26, style: .continuous)
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [NeonRedPalette.primary, NeonRedPalette.primary.opacity(0.35), NeonRedPalette.bright],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 1.4
-                            )
+                            .strokeBorder(LuxuryRubyPalette.borderGradient, lineWidth: 1)
                     )
-                    .shadow(color: NeonRedPalette.glow.opacity(0.45), radius: 16)
+                    .shadow(color: Color.black.opacity(0.65), radius: 20, y: 10)
             )
             .padding(.horizontal, 24)
             .scaleEffect(showContent ? 1 : 0.88)
